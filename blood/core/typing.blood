@@ -1,0 +1,104 @@
+namespace tylo
+
+// Same state numbers as the Java adapter. A release of Caps Lock must
+// not count as the first tap in another double tap.
+@export("tylo_shift")
+pub fn shift(state: i32, elapsed: i64, timeout: i32) -> i32 {
+    if state == 2 { return 0 }
+    if elapsed >= 0 && elapsed <= timeout.to_i64() { return 2 }
+    if state == 0 { 1 } else { 0 }
+}
+
+@export("tylo_period")
+pub fn period(valid_pair: bool, elapsed: i64) -> bool {
+    valid_pair && elapsed >= 0 && elapsed <= 450
+}
+
+@export("tylo_cursor")
+pub fn cursor(dx: f32, dy: f32, step: i32, slop: i32, sliding: bool) -> i32 {
+    if step <= 0 { return 0 }
+    if !sliding && (dx.abs() < slop.to_f32() || dx.abs() <= dy.abs()) { return 0 }
+    (dx / step.to_f32()).to_i32()
+}
+
+// Exactly one accent row per key. Android sends a lowercase character.
+priv fn options(code: i32) -> str {
+    match code {
+        97 => "áàâã",
+        101 => "éêè",
+        105 => "íì",
+        111 => "óôõò",
+        117 => "úüù",
+        99 => "ç",
+        110 => "ñ",
+        _ => "",
+    }
+}
+
+// JNI passes UTF-16 buffers. All the letters used here fit in one code unit.
+priv fn write_text(s: str, mut out: [u16]) -> i32 {
+    let n: u64 = 0
+    for c in s.chars() {
+        if n == out.len() { return 0 }
+        out[n] = c.to_u16()
+        n += 1
+    }
+    n.to_i32()
+}
+
+@export("tylo_accents")
+pub fn accents(code: i32, mut out: [u16]) -> i32 {
+    write_text(options(code), mut out)
+}
+
+priv fn replacement(word: str) -> str {
+    match word {
+        "voce" | "vcoe" => "você",
+        "voces" => "vocês",
+        "nao" | "nãp" => "não",
+        "tambem" => "também",
+        "amanha" => "amanhã",
+        "obrigdo" => "obrigado",
+        "entao" => "então",
+        "reuniao" => "reunião",
+        "tecldao" => "teclado",
+        "poruqe" => "porque",
+        "agroa" => "agora",
+        "muuto" => "muito",
+        _ => "",
+    }
+}
+
+// The Java adapter keeps locale-aware casing and personal word exceptions.
+@export("tylo_correct")
+pub fn correct(word: [u8], mut out: [u16]) -> i32 {
+    let key = std.text.from_utf8_slice(word) ?? ""
+    write_text(replacement(key), mut out)
+}
+
+test "Shift, Caps Lock, timeout and cancel" {
+    assert shift(0, -1, 300) == 1
+    assert shift(1, -1, 300) == 0
+    assert shift(1, 300, 300) == 2
+    assert shift(0, 100, 300) == 2
+    assert shift(1, 301, 300) == 0
+    assert shift(2, 120, 300) == 0
+}
+
+test "double space boundaries and cursor gestures" {
+    assert period(true, 450)
+    assert !period(true, 451)
+    assert !period(false, 2)
+    assert !period(true, -1)
+    assert cursor(-20.0, 5.0, 8, 9, false) == -2
+    assert cursor(20.0, 21.0, 8, 9, false) == 0
+    assert cursor(20.0, 21.0, 8, 9, true) == 2
+}
+
+test "Portuguese options and corrections" {
+    assert options(97) == "áàâã"
+    assert options(99) == "ç"
+    assert replacement("reuniao") == "reunião"
+    assert replacement("nãp") == "não"
+    assert replacement("tylo") == ""
+}

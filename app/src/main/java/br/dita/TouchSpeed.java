@@ -23,9 +23,11 @@ final class TouchSpeed {
  }
  static String strengthLabel(int value){return STRENGTHS[strength(true,value)];}
  static int amplitude(int value,boolean supported){
+  if(BloodCore.ENABLED)return BloodCore.amplitude(value,supported);
   return !supported||value==SYSTEM?SYSTEM:AMPLITUDES[strength(true,value)];
  }
  static int pulseMillis(int speed,int value,boolean supported){
+  if(BloodCore.ENABLED)return BloodCore.pulse(speed,value,supported);
   int ms=speed==SYSTEM?duration(DEFAULT):duration(speed);
   if(supported||value==SYSTEM)return ms;
   // Approximate perceived strength with 50–150% of the chosen duration.

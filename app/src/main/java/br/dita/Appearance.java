@@ -24,6 +24,7 @@ final class Appearance {
   return gap+Math.max(0,inset);
  }
  static int cursorSteps(float dx,float dy,int step,int slop,boolean sliding){
+  if(BloodCore.ENABLED)return BloodCore.cursor(dx,dy,step,slop,sliding);
   if(!sliding&&(Math.abs(dx)<slop||Math.abs(dx)<=Math.abs(dy)))return 0;
   return (int)(dx/step);
  }

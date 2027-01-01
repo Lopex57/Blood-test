@@ -1,0 +1,93 @@
+namespace tylo
+
+// Coordinates are measured in letter widths and row heights. The middle
+// row spreads over the same space if Ç is only available by long press.
+priv fn key(row: u64, col: u64) -> i32 {
+    if row == 1 && col == 9 { return 231 }
+    let layout = match row {
+        0 => "qwertyuiop",
+        1 => "asdfghjkl",
+        _ => "zxcvbnm",
+    }
+    layout.byte(col).to_i32()
+}
+
+priv fn columns(row: u64, dedicated: bool) -> u64 {
+    if row == 2 { return 7 }
+    if row == 1 && !dedicated { 9 } else { 10 }
+}
+
+priv fn center(row: u64, col: u64, dedicated: bool) -> f32 {
+    if row == 1 && !dedicated { return (col.to_f32() + 0.5) * 10.0 / 9.0 - 0.5 }
+    if row == 2 { col.to_f32() + 1.5 } else { col.to_f32() }
+}
+
+priv fn width(row: u64, dedicated: bool) -> f32 {
+    if row == 1 && !dedicated { 10.0 / 9.0 } else { 1.0 }
+}
+
+priv fn spread(contact: f32) -> f32 { 0.26 + 0.07 * std.num.clamp(contact, 0.0, 1.0) }
+
+priv fn cost(dx: f32, dy: f32, sx: f32, sy: f32) -> f64 {
+    0.5 * (dx * dx / (sx * sx) + dy * dy / (sy * sy)).to_f64()
+}
+
+priv fn bonus(code: i32, mask: i32) -> f64 {
+    let bit: i32 = if code == 231 { 26 } else { code - 97 }
+    if bit < 0 || bit > 26 { return 0.0 }
+    if (mask & (1 << bit)) != 0 { 0.72 } else { 0.0 }
+}
+
+@export("tylo_choose")
+pub fn choose(raw: i32, dx: f32, dy: f32, contact_x: f32, contact_y: f32,
+              level: i32, mask: i32, dedicated: bool) -> i32 {
+    if dx.abs() < 0.31 && dy.abs() < 0.31 { return raw }
+    let px: f32 = -1.0
+    let py: f32 = -1.0
+    for row in 0..3 {
+        for col in 0..columns(row, dedicated) {
+            if key(row, col) == raw {
+                px = center(row, col, dedicated) + dx * width(row, dedicated)
+                py = row.to_f32() + dy
+            }
+        }
+    }
+    if py == -1.0 && px == -1.0 { return raw }
+    let sx = spread(contact_x)
+    let sy = spread(contact_y)
+    let bias: f64 = match level { 0 => 0.46, 2 => 0.03, _ => 0.20 }
+    let best = cost(dx, dy, sx, sy) - bias - bonus(raw, mask)
+    let result = raw
+    for row in 0..3 {
+        let vertical = py - row.to_f32()
+        if vertical.abs() > 0.85 { continue }
+        for col in 0..columns(row, dedicated) {
+            let candidate = key(row, col)
+            let gap = (px - center(row, col, dedicated)) / width(row, dedicated)
+            if candidate == raw || gap.abs() > 0.85 { continue }
+            let score = cost(gap, vertical, sx, sy) - bonus(candidate, mask)
+            if score < best {
+                best = score
+                result = candidate
+            }
+        }
+    }
+    result
+}
+
+@export("tylo_motion")
+pub fn motion(delta: f32) -> f32 { std.num.clamp(delta, -0.32, 0.32) * 0.32 }
+
+@export("tylo_adapt")
+pub fn adapt(old: f32, error: f32) -> f32 {
+    std.num.clamp(0.82 * old + 0.18 * std.num.clamp(error, -0.24, 0.24), -0.13, 0.13)
+}
+
+test "central taps, neighbouring keys and context bias" {
+    assert choose(97, 0.2, 0.1, 1.0, 1.0, 2, 0, false) == 97
+    assert choose(97, 0.525, 0.0, 1.0, 1.0, 0, 0, true) == 97
+    assert choose(97, 0.525, 0.0, 1.0, 1.0, 2, 0, true) == 115
+    assert choose(115, -0.48, 0.0, 1.0, 1.0, 1, 1, true) == 97
+    assert choose(108, 0.6, 0.0, 1.0, 1.0, 2, 0, false) != 231
+    assert choose(108, 0.6, 0.0, 1.0, 1.0, 2, 0, true) == 231
+}
