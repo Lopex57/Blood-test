@@ -128,7 +128,9 @@ public class Setup extends Activity {
   entry(R.drawable.book,"Dicionário pessoal","",()->go("words"));
   entry(R.drawable.bolt,"Atalhos de texto","",()->go("shortcuts"));
   systemSettings();
-  TextView version=text("Tylo 2.15  ·  Digite no seu ritmo.",13,muted);
+  TextView version=text(BuildConfig.TYLO_BLOOD?
+    "Tylo Blood 2.15  ·  "+(BloodCore.ENABLED?"Blood ativo":"Modo Java"):
+    "Tylo 2.15  ·  Digite no seu ritmo.",13,muted);
   version.setGravity(Gravity.CENTER);version.setPadding(0,dp(20),0,dp(8));root.addView(version);
  }
  void testField(){

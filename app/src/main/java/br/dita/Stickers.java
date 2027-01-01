@@ -8,7 +8,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 final class Stickers {
- static final String WA="br.dita.stickercontentprovider", DIRECT="br.dita.media";
+ static final String WA=BuildConfig.APPLICATION_ID+".stickercontentprovider", DIRECT=BuildConfig.APPLICATION_ID+".media";
  static final ExecutorService worker=Executors.newSingleThreadExecutor();
  final File dir;
  final SharedPreferences data;

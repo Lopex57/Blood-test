@@ -1,6 +1,34 @@
 plugins { id 'com.android.application' version '8.7.3' }
+
+// The Java reference build has no NDK or Blood toolchain dependency.
+def useBlood = providers.gradleProperty('tyloBlood').map { it.toBoolean() }.getOrElse(true)
 android {
  namespace 'br.dita'
  compileSdk 35
- defaultConfig { applicationId 'br.dita'; minSdk 26; targetSdk 35; versionCode 37; versionName '2.15' }
+ buildToolsVersion '35.0.0'
+ buildFeatures { buildConfig true }
+ defaultConfig {
+  applicationId = useBlood ? 'br.dita.blood' : 'br.dita.reference'
+  minSdk = useBlood ? 28 : 26
+  targetSdk 35
+  versionCode 37
+  versionName = useBlood ? '2.15-blood' : '2.15'
+  manifestPlaceholders = [tyloLabel: useBlood ? 'Tylo Blood' : 'Tylo Java']
+  buildConfigField 'boolean', 'TYLO_BLOOD', useBlood.toString()
+ }
+ if (useBlood) {
+  sourceSets.main.jniLibs.srcDirs = ['../blood/build/jniLibs']
+  sourceSets.main.assets.srcDir "../blood/assets"
+ }
+}
+
+if (useBlood) {
+ def nativeCore = tasks.register('buildTyloBlood', Exec) {
+  workingDir rootDir
+  inputs.files(fileTree('../blood/core') { include '*.blood' }, '../blood/bridge.c',
+               '../blood/exports.map', '../blood/build.sh')
+  outputs.file('../blood/build/jniLibs/arm64-v8a/libtylo.so')
+  commandLine 'sh', 'blood/build.sh', 'android'
+ }
+ tasks.named('preBuild').configure { dependsOn nativeCore }
 }

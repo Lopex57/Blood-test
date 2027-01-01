@@ -1,6 +1,7 @@
 package br.dita;
 class Checks {
  public static void main(String[] args)throws Exception{
+  if(BuildConfig.TYLO_BLOOD!=BloodCore.ENABLED)throw new AssertionError("Blood indisponível");
   for(boolean automatic:new boolean[]{false,true}){
    ShiftState shift=new ShiftState();
    shift.start(automatic,false);

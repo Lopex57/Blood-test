@@ -13,6 +13,14 @@ final class ShiftState {
  void interrupt(){previous=-1;}
  void lock(){interrupt();locked=upper=true;}
  void tap(long now,int timeout){
+  if(BloodCore.ENABLED){
+   long elapsed=previous>=0&&now>=previous?now-previous:-1;
+   int next=BloodCore.shift(locked?2:upper?1:0,elapsed,timeout);
+   previous=locked||next==2?-1:now;
+   locked=next==2;
+   upper=next!=0;
+   return;
+  }
   if(locked){
    interrupt();locked=upper=false;
   }else if(previous>=0&&now>=previous&&now-previous<=timeout){

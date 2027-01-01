@@ -21,7 +21,7 @@ final class Precision {
   return -1;
  }
  static float clamp(float n,float max){return Math.max(-max,Math.min(max,n));}
- static float motion(float delta){return clamp(delta,.32f)*.32f;}
+ static float motion(float delta){return BloodCore.ENABLED?BloodCore.motion(delta):clamp(delta,.32f)*.32f;}
  static float spread(float contact){return .26f+.07f*Math.max(0,Math.min(1,contact));}
  // Negative Gaussian log likelihood. Equal priors cancel in the comparison.
  static double cost(float dx,float dy,float sx,float sy){
@@ -50,6 +50,7 @@ final class Precision {
  }
  static char choose(char raw,float dx,float dy,float contactX,float contactY,int level,int mask,boolean dedicated){
   if(Math.max(Math.abs(dx),Math.abs(dy))<.31f)return raw;
+  if(BloodCore.ENABLED)return (char)BloodCore.choose(raw,dx,dy,contactX,contactY,level,mask,dedicated);
   float px=x(raw,dedicated)+dx*width(raw,dedicated),py=y(raw)+dy,sx=spread(contactX),sy=spread(contactY);
   double best=cost(dx,dy,sx,sy)-(level==0?.46:level==2?.03:.20);
   if((mask&bit(raw))!=0)best-=.72;
@@ -90,6 +91,7 @@ final class Precision {
   }
  }
  static float adapt(float old,float error){
+  if(BloodCore.ENABLED)return BloodCore.adapt(old,error);
   return clamp(.82f*old+.18f*clamp(error,.24f),.13f);
  }
 }

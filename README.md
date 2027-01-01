@@ -1,10 +1,47 @@
-# Tylo 2.15
+# Tylo Blood 2.15
 
-Teclado Android 8+ escrito em Java. Abra a pasta do projeto no Android Studio com SDK 35, JDK 17 e Gradle 8.9. Execute a configuração app. O Android Studio usa sua própria chave de depuração. Para trocar do APK distribuído para uma versão assinada com outra chave, desinstale a versão anterior.
+Edição experimental baseada nos 69 arquivos do [Tylo 2.15](https://github.com/Lopex57/Android-Keyboard/commit/b4c9fa3c59c954827aa52fb357360ad8c4943d58). A [cópia inicial](https://github.com/Lopex57/Blood-test/commit/dc6b0616f1f9073ff0f4f325ffb5be0b94cc9bcc) tem a mesma árvore Git, `d91881eb815361a86c59a1f3708aa6f5fbea5e7d`. Este repositório tem histórico próprio.
 
-## Teste manual
+## Usar no Android
 
-Abra Tylo, permita o microfone, habilite o teclado e selecione Tylo. No campo de teste, pressione Enter e confirme que o cursor passa para a linha seguinte. Depois, escreva palavras usando áê para acentos e ?123 para números. Dê dois toques rápidos na seta ou segure para fixar maiúsculas. Toque em Ditar, fale e aguarde a inserção. Confira se Cancelar descarta a fala e se o botão de ditado desaparece em um campo de senha identificado pelo Android.
+O APK Tylo Blood requer Android 9 ou superior em ARM64. O pacote `br.dita.blood` pode coexistir com o Tylo original. Preferências, permissões, palavras aprendidas e figurinhas ficam separados. Os provedores de imagens e de pacotes do WhatsApp usam o identificador da instalação.
+
+1. Abra **Tylo Blood**, habilite o teclado nos ajustes do Android e selecione **Tylo Blood**.
+2. Confira **Blood ativo** no rodapé do aplicativo. Se a biblioteca não carregar ou falhar no teste inicial, o aviso muda para **Modo Java** e a digitação continua pela implementação de referência.
+3. No campo de teste, dê dois toques no Shift, escreva uma palavra e desative o Caps Lock. Segure C para digitar Ç e teste a barra de espaço, as sugestões e o ditado. Em um campo de senha, confira se o microfone continua oculto.
+
+## O que roda em Blood
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| [precision.blood](blood/core/precision.blood) | Escolha da letra perto das bordas, ajuste pelo movimento e atualização do desvio de toque |
+| [typing.blood](blood/core/typing.blood) | Shift e Caps Lock, opções de acentos, correções comuns em português, duplo espaço e deslocamento do cursor |
+| [feedback.blood](blood/core/feedback.blood) | Cálculo da intensidade e duração da vibração conforme o motor do aparelho |
+
+O serviço Android, as telas, o reconhecimento de voz, a consulta aos dicionários e o armazenamento continuam em Java. A [ponte JNI](blood/bridge.c) chama o núcleo local. O núcleo recebe posições, parâmetros de edição e, para correção, uma palavra curta por vez. O ditado continua usando o serviço de voz escolhido no Android. A migração ainda não foi medida em um telefone físico.
+
+## Compilar e testar
+
+Ambiente de referência em Linux x86-64 com JDK 17, [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30), Clang 19, Android SDK 35, Build Tools 35.0.0, NDK r28c e `zip`. Defina `ANDROID_HOME` e `ANDROID_NDK_HOME` com caminhos absolutos. Deixe `blood`, `clang`, `java`, `javac` e `keytool` no PATH.
+
+```sh
+# Testes do teclado em Java, checagem de Blood e comparação via JNI
+sh tests/run.sh --blood
+
+# Teste adicional de ARM64 com Bionic. Requer qemu-aarch64
+sh tests/arm64.sh
+
+# APK de desenvolvimento com as ferramentas do SDK e NDK
+sh blood/apk.sh
+```
+
+O APK fica em `blood/build/Tylo-Blood-2.15.apk`. O script usa uma chave de desenvolvimento local no diretório ignorado `blood/build/`. Ela não é uma chave de produção. Para atualizar uma instalação por cima da anterior, use a mesma chave. Se precisar trocar de assinatura, a desinstalação apaga os dados dessa edição.
+
+O projeto também possui configuração para Gradle 8.9. O comando `gradle :app:assembleDebug` chama `blood/build.sh` antes do empacotamento. Para gerar a referência Java sem Blood e sem NDK, use `gradle -PtyloBlood=false :app:assembleDebug`. A referência se chama Tylo Java, usa `br.dita.reference` e aceita Android 8 ou superior. Para rodar só os testes Java, use `sh tests/run.sh`.
+
+O teste de paridade compara os resultados em processos separados com 100 mil toques sintéticos, 10 mil eventos de Shift, acentos, correções, duplo espaço e vibração. O teste ARM64 executa o mesmo arquivo estático usado pela biblioteca do APK. A interface, o serviço de voz e a resposta física do motor exigem validação no aparelho.
+
+## Histórico do Tylo original
 
 O aprendizado de palavras é opcional e fica desligado por padrão. O serviço de voz do sistema pode usar a internet. Sem serviço compatível, a digitação manual permanece disponível.
 

@@ -1,0 +1,28 @@
+namespace tylo
+
+@export("tylo_amplitude")
+pub fn amplitude(value: i32, supported: bool) -> i32 {
+    if !supported || value == -1 { return -1 }
+    match std.num.clamp(value, 0, 4) {
+        0 => 42, 1 => 85, 2 => 140, 3 => 200, _ => 255,
+    }
+}
+
+@export("tylo_pulse")
+pub fn pulse(speed: i32, value: i32, supported: bool) -> i32 {
+    let level = if speed == -1 { 1 } else { std.num.clamp(speed, 0, 4) }
+    let ms: i32 = match level {
+        0 => 32, 1 => 22, 2 => 14, 3 => 9, _ => 5,
+    }
+    if supported || value == -1 { return ms }
+    (ms * (2 + std.num.clamp(value, 0, 4)) + 2) / 4
+}
+
+test "motors with and without amplitude control" {
+    assert amplitude(4, true) == 255
+    assert amplitude(4, false) == -1
+    assert pulse(-1, -1, false) == 22
+    assert pulse(0, 4, false) == 48
+    assert pulse(4, 0, false) == 3
+    assert pulse(4, 0, true) == 5
+}

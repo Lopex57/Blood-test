@@ -59,6 +59,11 @@ final class Typing {
  static String correct(String w,String personal){
   for(String saved:personal.split("[,\\s]+"))if(saved.equalsIgnoreCase(w))return w;
   String replacement;
+  if(BloodCore.ENABLED){
+   if(w.length()<3||w.length()>7)return w;
+   replacement=BloodCore.correct(w.toLowerCase(Locale.ROOT));
+   return replacement==null?w:casing(w,replacement);
+  }
   switch(w.toLowerCase(Locale.ROOT)){
    case "voce":case "vcoe":replacement="você";break;
    case "voces":replacement="vocês";break;
@@ -139,6 +144,12 @@ final class Typing {
  }
  static String accents(String key){
   String choices;
+  if(BloodCore.ENABLED){
+   if(key.length()!=1)return "";
+   choices=BloodCore.accents(Character.toLowerCase(key.charAt(0)));
+   if(choices==null)return "";
+   return Character.isUpperCase(key.charAt(0))?choices.toUpperCase(Locale.ROOT):choices;
+  }
   switch(key.toLowerCase(Locale.ROOT)){
    case "a": choices="áàâã";break;
    case "e": choices="éêè";break;
@@ -152,6 +163,7 @@ final class Typing {
   return Character.isUpperCase(key.charAt(0))?choices.toUpperCase(Locale.ROOT):choices;
  }
  static boolean period(String before,long elapsed){
-  return elapsed>=0&&elapsed<=450&&before.length()==2&&before.endsWith(" ")&&Character.isLetterOrDigit(before.charAt(0));
+  boolean pair=before.length()==2&&before.endsWith(" ")&&Character.isLetterOrDigit(before.charAt(0));
+  return BloodCore.ENABLED?BloodCore.period(pair,elapsed):elapsed>=0&&elapsed<=450&&pair;
  }
 }

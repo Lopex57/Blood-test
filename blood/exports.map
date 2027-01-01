@@ -1,0 +1,4 @@
+{
+    global: Java_br_dita_BloodCore_*;
+    local: *;
+};
