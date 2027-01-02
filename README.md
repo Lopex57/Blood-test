@@ -1,5 +1,7 @@
 # Tylo Blood 2.15
 
+[Guia técnico do Tylo Blood](docs/tylo-blood-2.15.md) · [Kotlin e Blood no Android](docs/tylo-blood-2.15.md#kotlin-e-blood-no-android) · [Testes e resultados](docs/tylo-blood-2.15.md#como-validar)
+
 Edição experimental baseada nos 69 arquivos do [Tylo 2.15](https://github.com/Lopex57/Android-Keyboard/commit/b4c9fa3c59c954827aa52fb357360ad8c4943d58). A [cópia inicial](https://github.com/Lopex57/Blood-test/commit/dc6b0616f1f9073ff0f4f325ffb5be0b94cc9bcc) tem a mesma árvore Git, `d91881eb815361a86c59a1f3708aa6f5fbea5e7d`. Este repositório tem histórico próprio.
 
 ## Usar no Android
